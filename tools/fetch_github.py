@@ -12,7 +12,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 
 
-def fetch_from_github(username: str, since_hours: int = 24) -> list[str]:
+def fetch_from_github(username: str, since_hours: int = 168) -> list[str]:
     url = f"https://api.github.com/users/{username}/events"
     headers = {"Accept": "application/vnd.github.v3+json"}
 
@@ -46,9 +46,10 @@ if __name__ == "__main__":
         print("Usage: python tools/fetch_github.py <username>")
         sys.exit(1)
     username = sys.argv[1]
-    results = fetch_from_github(username)
+    since = int(sys.argv[2]) if len(sys.argv) > 2 else 168
+    results = fetch_from_github(username, since_hours=since)
     if results:
         for line in results:
             print(line)
     else:
-        print(f"No push events found for {username} in the last 24 hours.")
+        print(f"No push events found for {username} in the last {since_hours} hours.")
