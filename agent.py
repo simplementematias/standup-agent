@@ -24,6 +24,7 @@ from dotenv import load_dotenv
 sys.stdout.reconfigure(encoding="utf-8")
 
 from tools.fetch_sheet import fetch_sheet
+from tools.fetch_github import fetch_from_github
 from tools.post_discord import post_discord
 
 load_dotenv()
@@ -127,11 +128,35 @@ def build_discord_message(grouped: dict[str, list[str]]) -> str:
     return f"📋 Detail\n{detail}\n---------------\n📝 Summary\n{summary}"
 
 
+def fetch_github_all(usernames: list[str]) -> dict[str, list[str]]:
+    grouped = {}
+    for username in usernames:
+        try:
+            print(f"Fetching GitHub data for {username}...")
+            lines = fetch_from_github(username)
+            if lines:
+                grouped[username] = [line.partition(": ")[2] for line in lines]
+        except Exception as e:
+            print(f"GitHub fetch failed for {username}: {e}")
+    return grouped
+
+
 def main():
     print("Fetching sheet data...")
     rows = fetch_sheet()
-
     grouped = group_by_person(rows)
+
+    github_usernames_raw = os.environ.get("GITHUB_USERNAMES", "")
+    github_usernames = [u.strip() for u in github_usernames_raw.split(",") if u.strip()]
+
+    if github_usernames:
+        github_grouped = fetch_github_all(github_usernames)
+        for person, tasks in github_grouped.items():
+            if person in grouped:
+                grouped[person].extend(tasks)
+            else:
+                grouped[person] = tasks
+
     if not grouped:
         msg = f"No standup entries found for today ({TODAY})."
         print(msg)
